@@ -23,12 +23,28 @@ import {
   Scale,
   Compass,
   FileCheck2,
+  ScanLine,
 } from 'lucide-react';
 
 export const ConsumerPortal: React.FC = () => {
-  const { batches, activeTab, setActiveTab, setSelectedBatchId, setIsVerifyPassportOpen, setIsBlockchainModalOpen } = useApp();
+  const {
+    batches,
+    activeTab,
+    setActiveTab,
+    setSelectedBatchId,
+    setIsVerifyPassportOpen,
+    setIsBlockchainModalOpen,
+    openBlockchainForBatch,
+  } = useApp();
   const [searchInput, setSearchInput] = useState('');
   const [isScanning, setIsScanning] = useState(false);
+  const [selectedScanJar, setSelectedScanJar] = useState(batches[0]?.batchId || 'HVX-2026-KER-004821');
+
+  // Scanning QR Code takes user directly to the blockchain of that honey
+  const handleScanQrToBlockchain = (batchId: string) => {
+    setIsScanning(false);
+    openBlockchainForBatch(batchId);
+  };
 
   const handleScanSample = (batchId: string) => {
     setSelectedBatchId(batchId);
@@ -38,8 +54,8 @@ export const ConsumerPortal: React.FC = () => {
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!searchInput.trim()) return;
-    setSelectedBatchId(searchInput.trim());
-    setIsVerifyPassportOpen(true);
+    // Direct verification of entered batch ID to blockchain
+    handleScanQrToBlockchain(searchInput.trim());
   };
 
   // 1. WHY TRACEABILITY MATTERS VIEW
@@ -290,8 +306,8 @@ export const ConsumerPortal: React.FC = () => {
         </div>
 
         {/* Input Bar */}
-        <form onSubmit={handleSearchSubmit} className="max-w-md mx-auto flex items-center gap-2">
-          <div className="relative flex-1">
+        <form onSubmit={handleSearchSubmit} className="max-w-md mx-auto flex flex-col sm:flex-row items-center gap-2">
+          <div className="relative flex-1 w-full">
             <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-3.5" />
             <input
               type="text"
@@ -303,39 +319,69 @@ export const ConsumerPortal: React.FC = () => {
           </div>
           <button
             type="submit"
-            className="px-5 py-3 rounded-2xl bg-[#20221F] hover:bg-[#343831] text-white text-xs font-bold shadow-md transition-all flex items-center gap-1.5 shrink-0"
+            className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-[#20221F] hover:bg-[#343831] text-white text-xs font-bold shadow-md transition-all flex items-center justify-center gap-1.5 shrink-0"
           >
-            <span>Verify</span>
-            <ArrowRight className="w-4 h-4 text-[#F6E7A1]" />
+            <Layers className="w-4 h-4 text-[#F6E7A1]" />
+            <span>Verify Blockchain</span>
           </button>
         </form>
 
         {/* Camera Scanner Simulation Trigger */}
-        <div className="pt-2">
+        <div className="pt-2 flex items-center justify-center gap-3">
           <button
             onClick={() => setIsScanning(!isScanning)}
-            className="inline-flex items-center gap-2 text-xs font-bold text-[#8C6B1F] hover:text-[#20221F] transition-colors"
+            className="inline-flex items-center gap-2 text-xs font-bold text-[#8C6B1F] hover:text-[#20221F] px-4 py-2 rounded-xl bg-amber-50 border border-amber-200/80 transition-colors shadow-2xs"
           >
-            <Camera className="w-4 h-4" />
+            <Camera className="w-4 h-4 text-[#D9A441]" />
             <span>{isScanning ? 'Close Camera Viewfinder' : 'Open Smartphone Camera Viewfinder'}</span>
           </button>
         </div>
 
         {/* Simulated Camera Viewfinder */}
         {isScanning && (
-          <div className="max-w-sm mx-auto p-6 rounded-3xl bg-[#20221F] text-white space-y-4 animate-in fade-in duration-200">
-            <div className="relative h-48 rounded-2xl border-2 border-dashed border-[#F6E7A1] flex items-center justify-center overflow-hidden bg-black/40">
-              <div className="w-32 h-32 border-2 border-[#D9A441] rounded-xl flex items-center justify-center animate-pulse">
-                <span className="text-[10px] text-[#F6E7A1] font-mono">Align QR Code</span>
-              </div>
-              <div className="absolute inset-x-0 top-1/2 h-0.5 bg-rose-500/80 animate-ping" />
+          <div className="max-w-md mx-auto p-6 rounded-3xl bg-[#20221F] text-white space-y-4 animate-in fade-in duration-200 shadow-2xl border border-stone-800">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-[11px] font-bold text-[#F6E7A1] uppercase tracking-wider flex items-center gap-1.5">
+                <ScanLine className="w-4 h-4 text-[#D9A441] animate-pulse" />
+                Live Camera QR Scanner
+              </span>
+              <span className="text-[10px] font-mono text-stone-400">Targeting On-Chain Hash</span>
             </div>
-            <p className="text-[11px] text-stone-300">Point lens at printed seal on lid or label.</p>
+
+            {/* Target Jar Selection */}
+            <div className="space-y-1.5 text-left">
+              <label className="text-[10px] text-stone-400 uppercase font-bold">Align Jar In Frame:</label>
+              <select
+                value={selectedScanJar}
+                onChange={(e) => setSelectedScanJar(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-stone-900 border border-stone-700 text-xs text-white font-mono"
+              >
+                {batches.map((b) => (
+                  <option key={b.batchId} value={b.batchId}>
+                    {b.batchId} - {b.honeyFloraType}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="relative h-48 rounded-2xl border-2 border-dashed border-[#F6E7A1] flex items-center justify-center overflow-hidden bg-black/50">
+              <div className="w-36 h-36 border-2 border-[#D9A441] rounded-xl flex flex-col items-center justify-center animate-pulse gap-1 bg-black/30 backdrop-blur-[1px]">
+                <QrCode className="w-8 h-8 text-[#F6E7A1]" />
+                <span className="text-[9px] text-[#F6E7A1] font-mono">{selectedScanJar}</span>
+              </div>
+              <div className="absolute inset-x-0 top-1/2 h-0.5 bg-rose-500/90 animate-ping" />
+            </div>
+
+            <p className="text-[11px] text-stone-300">
+              Scanning decodes the cryptographic seal and routes directly to that honey's blockchain blocks.
+            </p>
+
             <button
-              onClick={() => handleScanSample(batches[0].batchId)}
-              className="w-full py-2.5 rounded-xl bg-[#D9A441] text-[#20221F] text-xs font-bold hover:bg-[#C28E30] transition-colors"
+              onClick={() => handleScanQrToBlockchain(selectedScanJar)}
+              className="w-full py-3 rounded-xl bg-gradient-to-r from-[#D9A441] to-[#F6E7A1] text-[#20221F] text-xs font-bold hover:brightness-105 transition-all shadow-md flex items-center justify-center gap-2 active:scale-98 cursor-pointer"
             >
-              Simulate Detected QR Scan
+              <Layers className="w-4 h-4 text-[#20221F]" />
+              <span>Simulate Detected QR Scan → Open Blockchain</span>
             </button>
           </div>
         )}
@@ -348,7 +394,7 @@ export const ConsumerPortal: React.FC = () => {
             <h2 className="text-lg sm:text-xl font-bold text-[#20221F] font-heading">
               Certified Single-Origin Honey Showcase
             </h2>
-            <p className="text-xs text-[#7A7467]">Click on any certified batch to inspect its full digital passport</p>
+            <p className="text-xs text-[#7A7467]">Click "Scan QR & View Blockchain" to inspect on-chain cryptographic blocks for that honey</p>
           </div>
           <span className="text-xs font-mono font-bold text-[#8C6B1F] px-3 py-1 rounded-full bg-[#FFF8E6] border border-[#F6E7A1]">
             100% NABL Verified
@@ -359,51 +405,67 @@ export const ConsumerPortal: React.FC = () => {
           {batches.map((batch) => (
             <div
               key={batch.batchId}
-              onClick={() => handleScanSample(batch.batchId)}
-              className="p-6 rounded-3xl bg-white border border-[#EBE6D7] shadow-xs hover:border-[#D9A441] hover:shadow-md transition-all cursor-pointer space-y-4 group"
+              className="p-6 rounded-3xl bg-white border border-[#EBE6D7] shadow-xs hover:border-[#D9A441] hover:shadow-md transition-all space-y-4 group flex flex-col justify-between"
             >
-              <div className="flex items-start justify-between">
-                <div>
-                  <span className="font-mono text-[10px] font-bold text-[#8C6B1F] px-2 py-0.5 rounded-md bg-[#FFF8E6] border border-[#F6E7A1]">
-                    {batch.batchId}
+              <div className="space-y-3">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <span className="font-mono text-[10px] font-bold text-[#8C6B1F] px-2 py-0.5 rounded-md bg-[#FFF8E6] border border-[#F6E7A1]">
+                      {batch.batchId}
+                    </span>
+                    <h3 className="text-base font-bold text-[#20221F] mt-1.5 group-hover:text-[#8C6B1F] transition-colors">
+                      {batch.honeyFloraType}
+                    </h3>
+                  </div>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0">
+                    Grade A+
                   </span>
-                  <h3 className="text-base font-bold text-[#20221F] mt-1.5 group-hover:text-[#8C6B1F] transition-colors">
-                    {batch.honeyFloraType}
-                  </h3>
                 </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                  Grade A+
-                </span>
-              </div>
 
-              <p className="text-xs text-[#666] line-clamp-2 leading-relaxed">{batch.productionNotes}</p>
+                <p className="text-xs text-[#666] line-clamp-2 leading-relaxed">{batch.productionNotes}</p>
 
-              <div className="p-3 rounded-2xl bg-[#FCFBF7] border border-[#E8E2D2] text-xs space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-stone-400">Beekeeper:</span>
-                  <strong className="text-[#20221F] flex items-center gap-1">
-                    {batch.beekeeperName} <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                  </strong>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-stone-400">Origin:</span>
-                  <span className="text-[#555] truncate max-w-[150px]">{batch.apiaryLocation}</span>
+                <div className="p-3 rounded-2xl bg-[#FCFBF7] border border-[#E8E2D2] text-xs space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="text-stone-400">Beekeeper:</span>
+                    <strong className="text-[#20221F] flex items-center gap-1 truncate max-w-[170px]">
+                      {batch.beekeeperName} <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
+                    </strong>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-stone-400">Origin:</span>
+                    <span className="text-[#555] truncate max-w-[170px]">{batch.apiaryLocation}</span>
+                  </div>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between pt-1 text-xs">
-                <span className="font-bold text-[#20221F]">₹650 <span className="text-[10px] text-stone-400 font-normal">/ 500g</span></span>
-                <span className="text-xs font-bold text-[#8C6B1F] flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-                  <span>View Passport</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </span>
+              <div className="space-y-2 pt-2 border-t border-[#F2ECE0]">
+                {/* Primary Button: Scan QR to Blockchain */}
+                <button
+                  onClick={() => handleScanQrToBlockchain(batch.batchId)}
+                  className="w-full py-2.5 px-3 rounded-xl bg-[#20221F] hover:bg-[#343831] text-[#F6E7A1] text-xs font-bold flex items-center justify-center gap-2 shadow-xs transition-all active:scale-98 cursor-pointer"
+                >
+                  <QrCode className="w-3.5 h-3.5 text-[#F6E7A1]" />
+                  <span>Scan QR & View Blockchain</span>
+                  <ArrowRight className="w-3.5 h-3.5 opacity-80" />
+                </button>
+
+                <div className="flex items-center justify-between text-xs px-1">
+                  <span className="font-bold text-[#20221F]">
+                    ₹650 <span className="text-[10px] text-stone-400 font-normal">/ 500g</span>
+                  </span>
+                  <button
+                    onClick={() => handleScanSample(batch.batchId)}
+                    className="text-xs font-semibold text-stone-500 hover:text-[#8C6B1F] flex items-center gap-1 transition-colors"
+                  >
+                    <span>Digital Passport</span>
+                    <ExternalLink className="w-3 h-3 opacity-60" />
+                  </button>
+                </div>
               </div>
             </div>
           ))}
         </div>
       </div>
-
-      <HoneyPassportModal />
     </div>
   );
 };

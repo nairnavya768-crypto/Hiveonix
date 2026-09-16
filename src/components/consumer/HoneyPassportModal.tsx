@@ -21,10 +21,12 @@ import {
   DollarSign,
   Heart,
   Star,
+  ArrowRight,
+  ScanLine,
 } from 'lucide-react';
 
 export const HoneyPassportModal: React.FC = () => {
-  const { isVerifyPassportOpen, setIsVerifyPassportOpen, selectedBatchId, batches, showToast } = useApp();
+  const { isVerifyPassportOpen, setIsVerifyPassportOpen, selectedBatchId, batches, showToast, openBlockchainForBatch } = useApp();
   const [rating, setRating] = useState<number>(5);
   const [feedbackSaved, setFeedbackSaved] = useState(false);
 
@@ -34,6 +36,11 @@ export const HoneyPassportModal: React.FC = () => {
   const batch =
     batches.find((b) => b.batchId.toLowerCase() === selectedBatchId?.toLowerCase()) ||
     batches[0];
+
+  // Dynamic live URL that resolves straight into this honey's blockchain ledger
+  const currentOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://hiveonix.agritech.gov.in';
+  const currentPath = typeof window !== 'undefined' ? window.location.pathname : '';
+  const blockchainQrUrl = `${currentOrigin}${currentPath}?batch=${encodeURIComponent(batch.batchId)}&view=blockchain`;
 
   const handlePrint = () => {
     window.print();
@@ -97,20 +104,39 @@ export const HoneyPassportModal: React.FC = () => {
         <div className="p-6 overflow-y-auto flex-1 space-y-6">
           {/* Main Hero Card with QR & Beekeeper Identity */}
           <div className="p-6 rounded-3xl bg-[#FCFBF7] border border-[#E8E2D2] grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-            {/* Left QR Code Box */}
+            {/* Left QR Code Box with Blockchain Link */}
             <div className="md:col-span-4 flex flex-col items-center justify-center p-4 rounded-2xl bg-white border border-[#EAE4D4] text-center shadow-2xs">
-              <div className="p-2.5 bg-white rounded-xl border border-stone-200 shadow-2xs">
+              <div
+                onClick={() => openBlockchainForBatch(batch.batchId)}
+                className="relative p-2.5 bg-white rounded-xl border-2 border-stone-200 hover:border-[#D9A441] shadow-2xs cursor-pointer group transition-all"
+                title="Click or Scan QR code to view on blockchain"
+              >
                 <QRCodeSVG
-                  value={batch.qrCodeUrl || `https://hiveonix.agritech.gov.in/verify/${batch.batchId}`}
+                  value={blockchainQrUrl}
                   size={120}
                   level="H"
                   includeMargin={false}
                 />
+                <div className="absolute inset-0 bg-[#20221F]/80 backdrop-blur-[1px] opacity-0 group-hover:opacity-100 rounded-lg flex flex-col items-center justify-center text-white transition-opacity p-2">
+                  <ScanLine className="w-6 h-6 text-[#F6E7A1] animate-pulse mb-1" />
+                  <span className="text-[10px] font-bold text-[#F6E7A1] leading-tight">View On-Chain Blockchain</span>
+                </div>
               </div>
+
               <span className="font-mono text-[10px] font-bold text-[#8C6B1F] mt-2 block">
                 {batch.batchId}
               </span>
-              <span className="text-[9px] text-stone-400">Scan via Any Smartphone Camera</span>
+              <span className="text-[9px] text-stone-400">Scan via camera or click to open ledger</span>
+
+              <button
+                type="button"
+                onClick={() => openBlockchainForBatch(batch.batchId)}
+                className="mt-3 w-full py-1.5 px-2.5 rounded-xl bg-[#20221F] hover:bg-[#323630] text-[#F6E7A1] text-[11px] font-bold flex items-center justify-center gap-1.5 shadow-xs transition-all active:scale-95"
+              >
+                <Layers className="w-3.5 h-3.5 text-[#F6E7A1]" />
+                <span>Open Honey Blockchain</span>
+                <ArrowRight className="w-3 h-3 ml-0.5 opacity-80" />
+              </button>
             </div>
 
             {/* Right Origin Information */}
@@ -207,20 +233,29 @@ export const HoneyPassportModal: React.FC = () => {
           </div>
 
           {/* Blockchain Provenance Ledger */}
-          <div className="p-5 rounded-2xl bg-[#FAF7EF] border border-[#EAE4D4] space-y-2.5">
+          <div className="p-5 rounded-2xl bg-[#FAF7EF] border border-[#EAE4D4] space-y-3">
             <div className="flex items-center justify-between text-xs font-bold text-[#20221F]">
               <div className="flex items-center gap-1.5">
                 <Layers className="w-4 h-4 text-[#8C6B1F]" />
                 <span>On-Chain Immutability Record</span>
               </div>
               <span className="text-[11px] font-mono text-emerald-700 flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5" /> Block Height #842,910
+                <CheckCircle2 className="w-3.5 h-3.5" /> Block Consensus Verified
               </span>
             </div>
             <div className="p-2.5 rounded-xl bg-white border border-[#D9D3C3] font-mono text-[10px] text-stone-600 break-all select-all">
               <span className="text-stone-400 select-none">Tx Hash: </span>
               {batch.blockchainHash}
             </div>
+            <button
+              type="button"
+              onClick={() => openBlockchainForBatch(batch.batchId)}
+              className="w-full py-2 px-3 rounded-xl bg-[#20221F] hover:bg-[#343831] text-[#F6E7A1] text-xs font-bold flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer"
+            >
+              <Layers className="w-3.5 h-3.5 text-[#F6E7A1]" />
+              <span>Inspect Full Blockchain Audit Trail for {batch.batchId}</span>
+              <ArrowRight className="w-3.5 h-3.5 ml-1 opacity-80" />
+            </button>
           </div>
 
           {/* Fair-Trade Price Transparency Breakdown */}

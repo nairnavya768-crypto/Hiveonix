@@ -23,31 +23,6 @@ const MainLayout: React.FC = () => {
   const [showLanding, setShowLanding] = useState(false);
   const [showLogin, setShowLogin] = useState(false);
 
-  // If user is not authenticated, require login first (or show public landing if explicitly selected)
-  if (!isAuthenticated && !showLanding) {
-    return <LoginPage onOpenLanding={() => setShowLanding(true)} onBackToApp={() => setShowLogin(false)} />;
-  }
-
-  if (showLanding) {
-    return (
-      <LandingPage
-        onEnterPortal={() => {
-          setShowLanding(false);
-          setShowLogin(true);
-        }}
-      />
-    );
-  }
-
-  if (showLogin) {
-    return (
-      <LoginPage
-        onBackToApp={() => setShowLogin(false)}
-        onOpenLanding={() => setShowLanding(true)}
-      />
-    );
-  }
-
   const renderRoleDashboard = () => {
     switch (currentRole) {
       case 'government':
@@ -67,27 +42,60 @@ const MainLayout: React.FC = () => {
     }
   };
 
-  return (
-    <div className="min-h-screen bg-[#F8F6F0] text-[#20221F] flex flex-col font-sans selection:bg-[#F6E7A1] selection:text-[#20221F]">
-      {/* Top Navigation */}
-      <Navbar
-        onOpenLanding={() => setShowLanding(true)}
-        onOpenLogin={() => setShowLogin(true)}
-      />
+  const renderContent = () => {
+    // If user is not authenticated, require login first (or show public landing if explicitly selected)
+    if (!isAuthenticated && !showLanding) {
+      return <LoginPage onOpenLanding={() => setShowLanding(true)} onBackToApp={() => setShowLogin(false)} />;
+    }
 
-      {/* Main Content View with Sidebar */}
-      <div className="flex-1 flex max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 gap-6">
-        <Sidebar onOpenLogin={() => setShowLogin(true)} />
-        <main className="flex-1 min-w-0">{renderRoleDashboard()}</main>
+    if (showLanding) {
+      return (
+        <LandingPage
+          onEnterPortal={() => {
+            setShowLanding(false);
+            setShowLogin(true);
+          }}
+        />
+      );
+    }
+
+    if (showLogin) {
+      return (
+        <LoginPage
+          onBackToApp={() => setShowLogin(false)}
+          onOpenLanding={() => setShowLanding(true)}
+        />
+      );
+    }
+
+    return (
+      <div className="min-h-screen bg-[#F8F6F0] text-[#20221F] flex flex-col font-sans selection:bg-[#F6E7A1] selection:text-[#20221F]">
+        {/* Top Navigation */}
+        <Navbar
+          onOpenLanding={() => setShowLanding(true)}
+          onOpenLogin={() => setShowLogin(true)}
+        />
+
+        {/* Main Content View with Sidebar */}
+        <div className="flex-1 flex max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 gap-6">
+          <Sidebar onOpenLogin={() => setShowLogin(true)} />
+          <main className="flex-1 min-w-0">{renderRoleDashboard()}</main>
+        </div>
       </div>
+    );
+  };
 
-      {/* Global Modals & Notifications */}
+  return (
+    <>
+      {renderContent()}
+
+      {/* Global Modals & Notifications - Always mounted and responsive to QR scans */}
       <MadhukrantiFlowModal />
       <HoneyPassportModal />
       <BlockchainExplorerModal />
       <AIChatDrawer />
       <ToastContainer />
-    </div>
+    </>
   );
 };
 

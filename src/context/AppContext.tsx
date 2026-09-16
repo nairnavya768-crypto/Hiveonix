@@ -60,6 +60,9 @@ interface AppContextType {
   setSelectedHiveId: (id: string | null) => void;
   selectedBatchId: string | null;
   setSelectedBatchId: (id: string | null) => void;
+  selectedBlockchainBatchId: string | null;
+  setSelectedBlockchainBatchId: (id: string | null) => void;
+  openBlockchainForBatch: (batchId: string) => void;
   selectedShipmentId: string | null;
   setSelectedShipmentId: (id: string | null) => void;
 
@@ -146,6 +149,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   // Modal / Selection states
   const [selectedHiveId, setSelectedHiveId] = useState<string | null>(null);
   const [selectedBatchId, setSelectedBatchId] = useState<string | null>('HVX-2026-KER-004821');
+  const [selectedBlockchainBatchId, setSelectedBlockchainBatchId] = useState<string | null>('HVX-2026-KER-004821');
   const [selectedShipmentId, setSelectedShipmentId] = useState<string | null>(null);
 
   const [isChatbotOpen, setIsChatbotOpen] = useState(false);
@@ -158,6 +162,55 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [isVerifyPassportOpen, setIsVerifyPassportOpen] = useState(false);
 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  const openBlockchainForBatch = (batchId: string) => {
+    if (!batchId) return;
+    const cleanId = batchId.trim();
+    setSelectedBatchId(cleanId);
+    setSelectedBlockchainBatchId(cleanId);
+
+    // Ensure blocks exist for this batch
+    const matchedBatch = batches.find((b) => b.batchId.toLowerCase() === cleanId.toLowerCase());
+    BlockchainService.getBlocksForBatch(cleanId, matchedBatch);
+    setBlockchainBlocks(BlockchainService.getLedger());
+
+    // Switch focus directly to Blockchain Modal
+    setIsVerifyPassportOpen(false);
+    setIsBlockchainModalOpen(true);
+
+    // Sync URL without full navigation
+    try {
+      if (typeof window !== 'undefined') {
+        const url = new URL(window.location.href);
+        url.searchParams.set('batch', cleanId);
+        url.searchParams.set('view', 'blockchain');
+        window.history.replaceState({}, '', url.toString());
+      }
+    } catch (e) {
+      // ignore
+    }
+
+    showToast(
+      'Blockchain Ledger Loaded',
+      `Displaying immutable cryptographic blocks for Honey Batch ${cleanId}`,
+      'success'
+    );
+  };
+
+  // Listen for QR Scan URL params on mount
+  useEffect(() => {
+    try {
+      if (typeof window !== 'undefined') {
+        const params = new URLSearchParams(window.location.search);
+        const batchParam = params.get('batch') || params.get('batchId') || params.get('scan');
+        if (batchParam) {
+          openBlockchainForBatch(batchParam);
+        }
+      }
+    } catch (e) {
+      // ignore
+    }
+  }, []);
 
   // Sync to local storage
   useEffect(() => {
@@ -381,6 +434,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setSelectedHiveId,
         selectedBatchId,
         setSelectedBatchId,
+        selectedBlockchainBatchId,
+        setSelectedBlockchainBatchId,
+        openBlockchainForBatch,
         selectedShipmentId,
         setSelectedShipmentId,
         isChatbotOpen,
